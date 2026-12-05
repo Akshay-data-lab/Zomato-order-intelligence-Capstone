@@ -135,3 +135,65 @@ the generator's self-report (above) is the final proof test for all of them.
   `data/anomaly_truth.csv`, `data/interactions.csv`, `data/tickets.csv`,
   `data/help_center.json`, `data/golden_set.json` — its 8 outputs.
 - `GENERATOR_VERIFICATION.md` — this file.
+
+## Recording cross-check (2026-12-05)
+
+The user supplied a screen recording of the original generator script
+(Google Colab on iPad, recorded on a phone; video 70.8 s, 720x1280 HEVC,
+code sideways in frame). Frames were extracted at 1 fps (71 frames),
+rotated upright, and read section by section against `data/generate_data.py`.
+
+Sections verified from the recording, line by line:
+
+- Header/docstring, imports, seed 2026, CITIES and CUISINES lists — match.
+- Restaurants (240): rating normal(4.1, 0.4) clip 2.5-5.0, avg_prep normal(18, 5)
+  clip 6-40, price_tier p=[0.4, 0.4, 0.2] — match.
+- Customers (1800): seg p=[0.45, 0.35, 0.20]; mu = {0: (3, 280, 0.10, 0.05),
+  1: (9, 420, 0.45, 0.10), 2: (5, 650, 0.15, 0.40)}; the four list
+  comprehensions (1.2 / 45 / 0.06 / 0.05 spreads) — match.
+- Orders variable definitions (the section missing from the photos):
+  dist = gamma(2.2, 1.9) clip 0.4-18; prep from restaurant avg_prep + normal(0, 3)
+  clip 4-50; load Poisson 2.0; weather p=[0.70, 0.22, 0.08]; hour array
+  [2, 3, 5, 5, 3, 2, 2, 3, 6, 9, 9, 7, 4, 3] / 63; pay p=[0.5, 0.2, 0.2, 0.1];
+  promo binomial(1, 0.3); items integers(1, 7); value formula (190, 45, clip 60,
+  0.15 x price_tier-1); city from customer — all match.
+  - peak line CONFIRMED exactly as reconstructed:
+    `peak = ((hour >= 19) & (hour <= 21)).astype(int)`
+  - eta line CONFIRMED: 12 + 4.2*dist + 0.9*prep + 1.8*load + 6*rain +
+    14*heavy_rain + 5*peak + normal(0, 1) * (3 + 0.25*dist), clip min 8.
+  - logit line CONFIRMED: -6.2 + 0.22*dist + 0.45*load + 1.5*heavy_rain +
+    1.3*cod + 0.0012*value - 0.7*promo; cancel via sigmoid; ts line
+    (2026-01-01 + 0-120 days + hour*60 + 0-60 minutes) — match.
+- Orders DataFrame columns, refund_issued (binomial 0.01, "# leaky on purpose"),
+  anomalies (120, items 25-40, value 14000-40000) — match.
+- Deliberate-dirt block: 2400 date reformat, 1800 city noise, 1200 INR-text
+  values, missing fractions 0.04 / 0.03 / 0.03, 240 weather "NA", 25 items=0,
+  15 distance=-1.0, 400 duplicates (random_state=1), shuffle random_state=3
+  — match.
+- Interactions: U, I = 3000, 80; grp integers(0, 3, U); pairs from 20500 draws;
+  liked = (cu[i] // 2) == grp[u]; ratings 4.4 / 2.2 + normal(0, 0.5), clip 1-5
+  — match.
+- Tickets: template dict T (all 30 phrases across the 6 categories) and tail
+  list ["", " please help", " this is the third time", " urgent",
+  " order placed yesterday", " very disappointed"]; 600-iteration loop — match.
+- Help-center H: all 18 policy texts read and compared word for word — match
+  (also consistent with the 130 / 142 character checks above).
+- Golden set G: all 16 question / expected_doc_id pairs, in order — match.
+- Self-report print block (3 lines) — match (partly finger-occluded in the
+  final frames; every readable fragment agrees, and the reproduced output
+  below is the same text).
+
+Discrepancies found: **none** — no behavioural and no cosmetic differences
+were found between the recording and the committed `data/generate_data.py`.
+No fixes were applied and no git commit was made by this check.
+
+Re-run after the cross-check (working tree only):
+
+```
+orders.csv rows: 12400 | unique order_id: 12000 | duplicates: 400
+cancel rate (clean): 0.0653 | restaurants 240 | customers 1800
+interactions: 19694 sparsity: 0.9179 | tickets 600 | docs 18 | golden 16
+```
+
+`git status` stayed clean after the re-run, i.e. the regenerated outputs are
+byte-identical to the committed ones.
