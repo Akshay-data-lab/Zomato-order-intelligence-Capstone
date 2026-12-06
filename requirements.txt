@@ -1,0 +1,8 @@
+# Pinned versions used to build and run this project (python 3.12.3).
+# Install with: pip install -r requirements.txt
+numpy==1.26.4
+pandas==2.1.4
+scikit-learn==1.9.1
+scipy==1.11.4
+xgboost==3.4.1
+joblib==1.6.0

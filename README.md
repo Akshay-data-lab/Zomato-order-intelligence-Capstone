@@ -23,9 +23,12 @@ external dataset to download, and no API key anywhere in the project.
 | E | FastAPI serving, packaging, release gates, logging/monitoring, drift, fairness and documentation | `reports/partE_serving_and_responsible_ai.md` |
 
 Build status: Part A is complete and verified against the brief's reference
-numbers. Parts B–E are being added in order, one stage at a time; this README
-is updated as each part lands, and the reproduction list below always matches
-the code that is actually in the repository.
+numbers, and Part B Stage 1 (the delivery-time regression model) is
+complete: the final ElasticNet model reaches a test RMSE of 6.11 minutes,
+58.56% below the train-mean baseline, against the required 30%.
+Parts B Stages 2–3 and C–E are being added in order, one stage at a time;
+this README is updated as each part lands, and the reproduction list below
+always matches the code that is actually in the repository.
 
 ## Repository layout
 
@@ -70,6 +73,23 @@ root, fix their random seed to 42 (the data generator keeps its own seed,
    Prints the cleaning log (12,400 raw rows down to 11,960 cleaned; train
    9,568 / test 2,392) and ends with
    `PART A AUDIT COMPLETE — all assertions passed.`
+
+3. Part B Stage 1 — fit the delivery-time (ETA) regression model:
+
+   ```
+   PYTHONPATH=. python scripts/partB_eta.py
+   ```
+
+   Prints the baseline test RMSE (14.7496 minutes) and the 30% target
+   (10.3247 minutes), the linear rank check (29 = 28 columns + 1
+   intercept), the KNN table (best k = 13), the Ridge/Lasso/ElasticNet
+   grids, the random-forest and XGBoost validation figures, all 23 runs
+   of the experiment log, the residual analysis by city and distance
+   band, and ends with
+   `PART B STAGE 1 COMPLETE — all assertions passed.`
+   The chosen ElasticNet model reaches a final test RMSE of 6.1115
+   minutes (58.56% below baseline) and is saved as
+   `models/eta_pipeline.joblib`.
 
    Further commands are added here, in order, as Parts B–E are built.
 
