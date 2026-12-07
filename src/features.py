@@ -242,6 +242,30 @@ def make_eta_pipeline(model, freq_counts, drop_first):
     )
 
 
+def make_cancel_pipeline(model, freq_counts, drop_first):
+    """Full cancellation-risk pipeline: features -> preprocessing -> model.
+
+    Identical in structure to :func:`make_eta_pipeline` (same
+    ``build_features`` first step, same preprocessing), only the final
+    estimator is a classifier for the ``cancelled`` target instead of a
+    regressor for ``delivery_time_min``.
+    """
+    return Pipeline(
+        [
+            (
+                "features",
+                FunctionTransformer(
+                    build_features,
+                    kw_args={"freq_counts": freq_counts},
+                    validate=False,
+                ),
+            ),
+            ("preprocess", make_preprocessor(drop_first)),
+            ("model", model),
+        ]
+    )
+
+
 def eta_validation_split(train, random_state=42):
     """The single ETA validation split, defined once and reused everywhere.
 

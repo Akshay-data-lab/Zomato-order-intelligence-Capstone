@@ -23,10 +23,16 @@ external dataset to download, and no API key anywhere in the project.
 | E | FastAPI serving, packaging, release gates, logging/monitoring, drift, fairness and documentation | `reports/partE_serving_and_responsible_ai.md` |
 
 Build status: Part A is complete and verified against the brief's reference
-numbers, and Part B Stage 1 (the delivery-time regression model) is
+numbers, Part B Stage 1 (the delivery-time regression model) is
 complete: the final ElasticNet model reaches a test RMSE of 6.11 minutes,
-58.56% below the train-mean baseline, against the required 30%.
-Parts B Stages 2–3 and C–E are being added in order, one stage at a time;
+58.56% below the train-mean baseline, against the required 30%; and
+Part B Stage 2 (the cancellation-risk model) is complete: the final
+logistic model reaches a test PR-AUC of 0.2443 against a no-skill
+0.0656, and at the cost-tuned threshold of 0.10 it catches 51.6% of
+test cancellations at a cost of 6,020.07 INR per 1,000 orders, against
+7,600.33 at the default 0.5 threshold and 7,876.25 for never flagging
+anything.
+Parts B Stage 3 and C–E are being added in order, one stage at a time;
 this README is updated as each part lands, and the reproduction list below
 always matches the code that is actually in the repository.
 
@@ -90,6 +96,30 @@ root, fix their random seed to 42 (the data generator keeps its own seed,
    The chosen ElasticNet model reaches a final test RMSE of 6.1115
    minutes (58.56% below baseline) and is saved as
    `models/eta_pipeline.joblib`.
+
+4. Part B Stage 2 — fit the cancellation-risk classification model:
+
+   ```
+   PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python scripts/partB_cancel.py
+   ```
+
+   Prints the train/test class counts (626 of 9,568 cancelled in train,
+   157 of 2,392 in test), the dummy "never cancelled" accuracy (0.9344
+   on test) and no-skill PR-AUC (0.0654), the leakage demo (test
+   ROC-AUC 0.9976 with the leak features, 0.7642 without), the
+   default logistic's test confusion at 0.5 (TN=2231, FP=4, FN=151,
+   TP=6), the resampling comparison on the same stratified 5-fold CV
+   (best: plain logistic, mean CV PR-AUC 0.2046), the decision-tree
+   Gini check and the pruned tree's rules (depth 4), the threshold
+   sweep (minimum out-of-fold cost 6,158.03 INR per 1,000 orders at
+   threshold 0.10), the final test metrics at that threshold
+   (precision 0.1871, recall 0.5159, F1 0.2746, cost 6,020.07 INR per
+   1,000 orders), the SHAP top-5 features and three explained test
+   orders, and ends with
+   `PART B STAGE 2 COMPLETE — all assertions passed.`
+   The chosen logistic model is saved as
+   `models/cancel_pipeline.joblib` with the threshold in
+   `models/cancel_threshold.json`.
 
    Further commands are added here, in order, as Parts B–E are built.
 
