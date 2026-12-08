@@ -31,8 +31,13 @@ logistic model reaches a test PR-AUC of 0.2443 against a no-skill
 0.0656, and at the cost-tuned threshold of 0.10 it catches 51.6% of
 test cancellations at a cost of 6,020.07 INR per 1,000 orders, against
 7,600.33 at the default 0.5 threshold and 7,876.25 for never flagging
-anything.
-Parts B Stage 3 and C–E are being added in order, one stage at a time;
+anything; and Part B Stage 3 (the PyTorch neural challenger) is
+complete: the MLP (28 → 64 → 32 → 1, 4,161 parameters, best epoch 3
+of 11, validation PR-AUC 0.2084) reaches a test PR-AUC of 0.1876
+against 0.2443 for the logistic model, and at the shared threshold
+of 0.10 it costs 13,959.03 INR per 1,000 orders against 6,020.07 —
+so the logistic model stays the model to serve.
+Parts C–E are being added in order, one stage at a time;
 this README is updated as each part lands, and the reproduction list below
 always matches the code that is actually in the repository.
 
@@ -121,7 +126,26 @@ root, fix their random seed to 42 (the data generator keeps its own seed,
    `models/cancel_pipeline.joblib` with the threshold in
    `models/cancel_threshold.json`.
 
-   Further commands are added here, in order, as Parts B–E are built.
+5. Part B Stage 3 — train the PyTorch neural challenger:
+
+   ```
+   PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python scripts/partB_neural.py
+   ```
+
+   Prints the preprocessed feature count (28) and the parameter
+   count two ways (4,161 by formula and by `sum(p.numel())`), the
+   positive-class weight (14.2774), the 11-epoch table (best epoch 3,
+   validation PR-AUC 0.2084, learning rate halved to 0.0005 at epoch
+   8), the save/reload check (max logit difference 0.00e+00), the
+   test comparison at threshold 0.10 (MLP PR-AUC 0.1876, cost
+   13,959.03 INR per 1,000 orders; logistic PR-AUC 0.2443, cost
+   6,020.07), the recommendation to serve the logistic model, and
+   ends with
+   `PART B STAGE 3 COMPLETE — all assertions passed.`
+   The best-epoch MLP weights are saved as
+   `models/cancel_mlp.pt` (23.1 KB).
+
+   Further commands are added here, in order, as Parts C–E are built.
 
 ## Free-path choices
 

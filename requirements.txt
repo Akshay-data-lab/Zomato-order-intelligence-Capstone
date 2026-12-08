@@ -1,5 +1,8 @@
 # Pinned versions used to build and run this project (python 3.12.3).
 # Install with: pip install -r requirements.txt
+# The PyTorch CPU wheel comes from the extra index below; the +cpu
+# local version is only published there, not on plain PyPI.
+--extra-index-url https://download.pytorch.org/whl/cpu
 numpy==1.26.4
 pandas==2.1.4
 scikit-learn==1.9.1
@@ -8,3 +11,4 @@ xgboost==3.4.1
 imbalanced-learn==0.14.2
 shap==0.54.1
 joblib==1.6.0
+torch==2.15.0+cpu
