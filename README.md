@@ -36,7 +36,21 @@ complete: the MLP (28 → 64 → 32 → 1, 4,161 parameters, best epoch 3
 of 11, validation PR-AUC 0.2084) reaches a test PR-AUC of 0.1876
 against 0.2443 for the logistic model, and at the shared threshold
 of 0.10 it costs 13,959.03 INR per 1,000 orders against 6,020.07 —
-so the logistic model stays the model to serve.
+so the logistic model stays the model to serve; and
+Part C Stage 1 (customer segments and anomaly hunting) is complete:
+K-Means over the four standardised behavioural columns chooses K = 3
+(WCSS falls 74.89% from K = 2 to K = 3, then only 9.87% to K = 4,
+and the Dunn index peaks at K = 3 with 0.3342), giving late-night
+premium diners (338 customers), occasional light spenders (842) and
+frequent promo seekers (620), with three principal components needed
+to keep 95% of the variance; of the three anomaly methods scored
+against the 120 injected anomalies, the z-score rule flags 120 at
+precision/recall/F1 of 1.0000, the IQR rule flags 156 at 0.7692 /
+1.0000 / 0.8696, and the isolation forest at contamination 0.01
+flags 120 at 0.9750 / 0.9750 / 0.9750, and is the method the
+deployment note recommends. The Stage 1 report is
+`reports/partC_segments_anomalies.md`; the recommender (Part C
+Stage 2) follows.
 Parts C–E are being added in order, one stage at a time;
 this README is updated as each part lands, and the reproduction list below
 always matches the code that is actually in the repository.
@@ -144,6 +158,26 @@ root, fix their random seed to 42 (the data generator keeps its own seed,
    `PART B STAGE 3 COMPLETE — all assertions passed.`
    The best-epoch MLP weights are saved as
    `models/cancel_mlp.pt` (23.1 KB).
+
+6. Part C Stage 1 — segment customers and hunt anomalous orders:
+
+   ```
+   PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python scripts/partC_segments.py
+   ```
+
+   Prints the standardisation of the four behavioural customer
+   columns, the K = 2–7 table (WCSS and Dunn index; K = 3 chosen —
+   WCSS 900.6426, Dunn 0.3342), the three segment profiles with
+   business names and actions (338 late-night premium diners, 842
+   occasional light spenders, 620 frequent promo seekers), the PCA
+   explained-variance ratios (three components to keep 95% of the
+   variance, cumulative 0.9724) with loadings and centroid
+   coordinates, the three anomaly methods scored against
+   `data/anomaly_truth.csv` (z-score flags 120, F1 1.0000; IQR flags
+   156, F1 0.8696; isolation forest at contamination 0.01 flags 120,
+   F1 0.9750), the contamination sensitivity at 0.005 / 0.01 / 0.02,
+   the 92-word deployment note, and ends with
+   `PART C STAGE 1 COMPLETE — all assertions passed.`
 
    Further commands are added here, in order, as Parts C–E are built.
 
