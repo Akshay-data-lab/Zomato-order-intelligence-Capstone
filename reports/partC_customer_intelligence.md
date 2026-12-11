@@ -1,13 +1,16 @@
-# Part C Stage 1 — Customer Segments and Anomaly Hunting
+# Part C — Customer Intelligence: Segments, Anomalies and Recommendations
 
-All numbers in this report are printed by `scripts/partC_segments.py`
-(run from the repository root with
-`PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python scripts/partC_segments.py`,
-seed 42 everywhere). This stage covers brief Part C tasks 1–4:
-segmentation, segment profiles with PCA, anomaly detection by three
-methods, and the contamination sensitivity with a deployment note.
-The recommender (task 5) is Stage 2 and is not built here. The script
-ends with `PART C STAGE 1 COMPLETE — all assertions passed.`
+All numbers in sections 1–4 are printed by `scripts/partC_segments.py`
+and all numbers in section 5 by `scripts/partC_recommender.py` (both
+run from the repository root with
+`PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:.` in
+front of the script path, seed 42 everywhere). Together they cover
+brief Part C tasks 1–5: segmentation, segment profiles with PCA,
+anomaly detection by three methods, the contamination sensitivity
+with a deployment note, and the item-based restaurant recommender.
+The scripts end with `PART C STAGE 1 COMPLETE — all assertions
+passed.` and `PART C STAGE 2 COMPLETE — all assertions passed.`
+respectively.
 
 ## 1. Segmentation: choosing K (task 1)
 
@@ -211,3 +214,112 @@ forest row exactly (asserted in the script).
 > standard deviation and push the flagging threshold to INR 9,183.68
 > — masking. Smaller abnormal baskets would slip under it; the forest
 > has no such single-column threshold.
+
+## 5. Item-based restaurant recommender (task 5)
+
+The recommender works on `data/interactions.csv`: 19,694 ratings
+from 2,996 users present (user_id 1–3000; four ids never rated
+anything) over 80 restaurants (restaurant_id 1–80). The
+user–restaurant matrix of users present is therefore 2,996 × 80 =
+239,680 cells with 19,694 filled, so its **sparsity is 0.9178
+(91.78% empty)**; counted over all 3,000 possible user ids the
+sparsity is 0.9179 (91.79% empty). Each user rated only 6.5734
+restaurants on average (median 6, minimum 1, maximum 17), and the
+mean rating over all interactions is 2.9352. This panel's user_id
+is its own rating panel, not the `customers.csv` id from sections
+1–2.
+
+**Hold-out evaluation.** 20 percent of the ratings are held out at
+random (seed 42): 15,755 training ratings and 3,939 test ratings.
+The user–restaurant matrix is built from the training ratings only
+(2,991 users × 80 restaurants), each user's ratings are mean-centred
+by that user's mean over their training ratings, and item–item
+cosine similarity is computed between the mean-centred restaurant
+columns, with an unrated entry counting as 0. The similarity matrix
+is 80 × 80 with diagonal 1.0; off-diagonal similarities range from
+-0.1081 to 0.0996 and only a 0.3487 share of them is positive —
+the similarities are weak because, at 91.78% sparsity, any two
+restaurants share very few users who rated both, so their centred
+columns barely overlap.
+
+**Neighbour rule.** To predict user u's rating of restaurant i,
+take the restaurants u rated in the training data that have
+*positive* similarity to i, keep the (at most) 10 with the highest
+similarity (ties broken by smaller restaurant_id), and predict u's
+mean plus the sum of (similarity × u's centred rating) over those
+neighbours, divided by the sum of the absolute similarities of
+those neighbours. If u has no neighbour with positive similarity,
+the prediction is u's mean; if u has no training rating at all,
+the prediction is the global training mean (2.9384). On the 3,939
+held-out ratings, 3,356 predictions used neighbours, 573 fell back
+to the user's mean and 10 fell back to the global mean — the
+fallbacks are a direct consequence of the sparsity: with a median
+of only 6 ratings per user and only a 0.3487 share of similarities
+positive, many (user, restaurant) pairs have no usable neighbour.
+
+| predictor | test RMSE |
+|---|---|
+| Global training mean (2.9384 for every rating) | 1.1751 |
+| Item-based (neighbour rule above) | 1.0055 |
+
+**The item-based predictor is lower**, by 0.1697 (14.44%). Even with
+weak similarities and 583 of 3,939 predictions falling back to a
+mean, knowing which restaurants a user rated above or below their
+own average carries real signal about a held-out rating; the
+global-mean predictor, by construction, knows nothing about the
+user or the restaurant at all. The gain is bounded by the sparsity:
+most of the matrix is empty, so most similarities rest on the few
+users who happened to rate both restaurants.
+
+**Final top-5 lists.** The same method is refitted on all 19,694
+ratings (the held-out ratings then count as known), every
+restaurant the user already rated anywhere in `interactions.csv`
+is excluded, and candidates are ordered by predicted rating
+compared after rounding to 6 decimals, ties broken by smaller
+restaurant_id.
+
+User 1 has 7 ratings (mean 2.1429; already rated 18, 33, 39, 45,
+67, 75, 77):
+
+| rank | restaurant_id | predicted rating |
+|---|---|---|
+| 1 | 71 | 2.469076 |
+| 2 | 58 | 2.343936 |
+| 3 | 56 | 2.288605 |
+| 4 | 46 | 2.282392 |
+| 5 | 6 | 2.278685 |
+
+User 2 has 6 ratings (mean 3.0000; already rated 6, 7, 12, 23, 33,
+39):
+
+| rank | restaurant_id | predicted rating |
+|---|---|---|
+| 1 | 42 | 4.781524 |
+| 2 | 68 | 4.723649 |
+| 3 | 10 | 4.698831 |
+| 4 | 8 | 4.680101 |
+| 5 | 59 | 4.644614 |
+
+User 3 has only 3 ratings (mean 2.6667; already rated 2, 28, 39,
+with restaurant 28 the only one rated above his mean, at 4):
+
+| rank | restaurant_id | predicted rating |
+|---|---|---|
+| 1 | 1 | 4.000000 |
+| 2 | 11 | 4.000000 |
+| 3 | 12 | 4.000000 |
+| 4 | 13 | 4.000000 |
+| 5 | 14 | 4.000000 |
+
+User 3's list is decided entirely by the tie-break: 21 of his 77
+candidate restaurants tie at the top predicted rating of 4.000000
+(rounded to 6 decimals), so the five smallest restaurant_ids among
+the tied candidates — 1, 11, 12, 13, 14 — form the list. This is
+the expected behaviour for a user with very few ratings: with only
+one above-mean rating to learn from, the neighbour rule can say
+"similar to the one restaurant he liked" about many candidates but
+cannot rank among them. Users 1 and 2, with more ratings, get
+strictly ordered lists (1 of 73 and 1 of 74 candidates tied at
+their top predicted rating respectively). All three lists exclude
+every restaurant the user already rated, and all three match the
+brief's reference run exactly (asserted in the script).

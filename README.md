@@ -48,10 +48,16 @@ against the 120 injected anomalies, the z-score rule flags 120 at
 precision/recall/F1 of 1.0000, the IQR rule flags 156 at 0.7692 /
 1.0000 / 0.8696, and the isolation forest at contamination 0.01
 flags 120 at 0.9750 / 0.9750 / 0.9750, and is the method the
-deployment note recommends. The Stage 1 report is
-`reports/partC_segments_anomalies.md`; the recommender (Part C
-Stage 2) follows.
-Parts C–E are being added in order, one stage at a time;
+deployment note recommends; and Part C Stage 2 (the item-based
+restaurant recommender) is complete, closing Part C: on the
+19,694 ratings in `data/interactions.csv` (matrix sparsity 0.9178),
+holding out 20 percent at seed 42, the item-based predictor reaches
+a test RMSE of 1.0055 against 1.1751 for the global-mean predictor,
+and refitted on all ratings its top-5 lists are user 1 → 71, 58,
+56, 46, 6; user 2 → 42, 68, 10, 8, 59; user 3 → 1, 11, 12, 13, 14
+(all at a predicted 4.000000, decided by the smaller-id tie-break).
+The Part C report is `reports/partC_customer_intelligence.md`.
+Parts D–E are being added in order, one stage at a time;
 this README is updated as each part lands, and the reproduction list below
 always matches the code that is actually in the repository.
 
@@ -179,7 +185,27 @@ root, fix their random seed to 42 (the data generator keeps its own seed,
    the 92-word deployment note, and ends with
    `PART C STAGE 1 COMPLETE — all assertions passed.`
 
-   Further commands are added here, in order, as Parts C–E are built.
+7. Part C Stage 2 — build the item-based restaurant recommender:
+
+   ```
+   PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python scripts/partC_recommender.py
+   ```
+
+   Prints the interactions panel (19,694 ratings, 2,996 users
+   present, 80 restaurants; matrix sparsity 0.9178, or 0.9179 over
+   all 3,000 possible user ids), the 20 percent hold-out split at
+   seed 42 (15,755 train / 3,939 test ratings), the item–item cosine
+   similarity summary (80 × 80, off-diagonal range -0.1081 to
+   0.0996, positive share 0.3487), the prediction routes (3,356
+   neighbour-based, 573 user-mean fallbacks, 10 global-mean
+   fallbacks), both test RMSE values (global-mean 1.1751, item-based
+   1.0055), the refit top-5 lists with predicted ratings (user 1 →
+   71, 58, 56, 46, 6; user 2 → 42, 68, 10, 8, 59; user 3 → 1, 11,
+   12, 13, 14, all at 4.000000 with 21 candidates tied at the top),
+   and ends with
+   `PART C STAGE 2 COMPLETE — all assertions passed.`
+
+   Further commands are added here, in order, as Parts D–E are built.
 
 ## Free-path choices
 

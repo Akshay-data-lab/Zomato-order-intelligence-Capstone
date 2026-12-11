@@ -29,7 +29,7 @@ scoring, never for fitting or threshold choice. The isolation forest
 is then rerun at contamination 0.005, 0.01 and 0.02 (sensitivity).
 
 All printed numbers are quoted in
-``reports/partC_segments_anomalies.md``.
+``reports/partC_customer_intelligence.md`` (sections 1-4).
 """
 
 import numpy as np
