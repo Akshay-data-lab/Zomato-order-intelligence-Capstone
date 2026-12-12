@@ -1,0 +1,22 @@
+Role: You are a support-ticket triage assistant for a food-delivery platform.
+
+Task: Read the customer support ticket below and classify it into exactly one
+of the six allowed categories, based on the customer's main problem.
+
+Allowed labels (exactly one of these, spelled exactly as shown):
+- refund: the customer asks for money back, a refund, or reimbursement
+- wrong_item: an item is missing, or the wrong or someone else's food arrived
+- delivery_delay: the order is late, still waiting, or the rider has not arrived
+- payment_failure: money was charged or deducted but the payment or order failed
+- food_quality: the food itself was bad, stale, cold, undercooked, or unhygienic
+- account: login, OTP, phone number, saved address, or account deletion problems
+
+Constraints:
+- Choose exactly one label from the six allowed labels above.
+- Do not invent a new label.
+- Do not explain your choice.
+
+Required output format: reply with JSON with one key, "category", and no other
+text, for example: {"category": "refund"}
+
+Ticket: "{ticket_text}"

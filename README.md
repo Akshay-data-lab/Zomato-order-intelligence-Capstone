@@ -56,8 +56,16 @@ a test RMSE of 1.0055 against 1.1751 for the global-mean predictor,
 and refitted on all ratings its top-5 lists are user 1 → 71, 58,
 56, 46, 6; user 2 → 42, 68, 10, 8, 59; user 3 → 1, 11, 12, 13, 14
 (all at a predicted 4.000000, decided by the smaller-id tie-break).
-The Part C report is `reports/partC_customer_intelligence.md`.
-Parts D–E are being added in order, one stage at a time;
+The Part C report is `reports/partC_customer_intelligence.md`; and
+Part D Stage 1 (prompt-engineered ticket triage) is complete: the
+zero-shot and few-shot prompts in `prompts/` both reach accuracy
+1.0000 with an invalid-output rate of 0.0000 on the 100 tickets drawn
+with `tickets.sample(100, random_state=42)`, using the deterministic
+keyword stub declared in the free-path section below (no local model
+is downloaded), with the six few-shot example texts asserted absent
+from the evaluation sample by text. The Part D report is
+`reports/partD_support_assistant.md`.
+The rest of Part D and Part E are being added in order, one stage at a time;
 this README is updated as each part lands, and the reproduction list below
 always matches the code that is actually in the repository.
 
@@ -205,18 +213,44 @@ root, fix their random seed to 42 (the data generator keeps its own seed,
    and ends with
    `PART C STAGE 2 COMPLETE — all assertions passed.`
 
-   Further commands are added here, in order, as Parts D–E are built.
+8. Part D Stage 1 — evaluate the ticket-triage prompts:
+
+   ```
+   PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python scripts/partD_triage.py
+   ```
+
+   Prints the ticket panel (600 tickets, 172 distinct texts), the
+   evaluation sample drawn with `tickets.sample(100, random_state=42)`
+   (78 distinct texts), the six few-shot worked examples with the
+   text-disjointness assertion against that sample, the
+   invalid-output checks, and for each prompt the accuracy (1.0000),
+   invalid-output rate (0.0000), per-class precision and recall and
+   the 6 by 6 confusion matrix, then the few-shot comparison
+   (0 of 100 predictions changed), and ends with
+   `PART D STAGE 1 COMPLETE — all assertions passed.`
+
+   Further commands are added here, in order, as the rest of Part D
+   and Part E are built.
 
 ## Free-path choices
 
 - **Data:** synthetic and generated locally with NumPy and pandas only.
 - **Modelling stack:** scikit-learn, SciPy and XGBoost; PyTorch (CPU) for the
   neural challenger. No paid service is used at any point.
-- **Support assistant (Part D) and packaging (Part E):** the brief allows a
-  small local open-source model or a deterministic stub, a local embedding
-  model or a TF-IDF stand-in, and Docker or a documented alternative. The
-  choice actually used for each will be declared in this section and in the
-  Part D/E reports as those parts are built.
+- **Support assistant language model (Part D):** deterministic stub.
+  `transformers` is not installed in this runtime and no model weights
+  were downloaded, so ticket triage (`app/triage.py`) uses the
+  keyword-rule stub the brief's dependency table allows, with the same
+  `classify_ticket(text, prompt)` signature a local open-source model
+  would have, deterministic decoding by construction, JSON parsing and
+  label validation, and invalid output counted as an error. The same
+  stub approach will be declared for answer generation and the judge
+  as those stages land.
+- **Embedding model, re-ranker and packaging (rest of Part D, Part E):**
+  the brief allows a local embedding model or a TF-IDF stand-in, a
+  cross-encoder or the stated fallback, and Docker or a documented
+  alternative. The choice actually used for each will be declared in
+  this section and in the Part D/E reports as those parts are built.
 
 ## Running the API
 
