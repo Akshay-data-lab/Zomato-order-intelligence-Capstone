@@ -61,10 +61,22 @@ Part D Stage 1 (prompt-engineered ticket triage) is complete: the
 zero-shot and few-shot prompts in `prompts/` both reach accuracy
 1.0000 with an invalid-output rate of 0.0000 on the 100 tickets drawn
 with `tickets.sample(100, random_state=42)`, using the deterministic
-keyword stub declared in the free-path section below (no local model
-is downloaded), with the six few-shot example texts asserted absent
-from the evaluation sample by text. The Part D report is
-`reports/partD_support_assistant.md`.
+keyword stub declared in the free-path section below (no local
+language model is used for triage), with the six few-shot example
+texts asserted absent from the evaluation sample by text; and
+Part D Stage 2 (retrieval index and retriever comparison) is
+complete: the 18 help-centre policies are indexed as
+`"<doc_id>: <text>"` strings (longest 130 characters of policy text,
+142 indexed, so a recursive character splitter at chunk size 300
+leaves every document as a single chunk), embedded with
+`sentence-transformers/all-MiniLM-L6-v2` (384-dimensional, normalised)
+into a persisted cosine ChromaDB collection of 18 documents with
+category metadata, and on the 16 golden questions dense retrieval
+reaches Hit Rate at 3 of 0.8125 and MRR 0.8104, BM25 0.7500 and
+0.6224, hybrid reciprocal-rank fusion (k = 60) 0.8750 and 0.7432,
+and the hybrid top 10 re-ordered by the
+`cross-encoder/ms-marco-MiniLM-L6-v2` cross-encoder 0.8750 and
+0.8620. The Part D report is `reports/partD_support_assistant.md`.
 The rest of Part D and Part E are being added in order, one stage at a time;
 this README is updated as each part lands, and the reproduction list below
 always matches the code that is actually in the repository.
@@ -229,8 +241,48 @@ root, fix their random seed to 42 (the data generator keeps its own seed,
    (0 of 100 predictions changed), and ends with
    `PART D STAGE 1 COMPLETE — all assertions passed.`
 
-   Further commands are added here, in order, as the rest of Part D
-   and Part E are built.
+9. Part D Stage 2 — build the retrieval index:
+
+   ```
+   PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python scripts/partD_build_index.py
+   ```
+
+   Prints the 18 help-centre documents by category, the longest
+   document length twice (130 characters of policy text alone, 142
+   as the indexed `"<doc_id>: <text>"` string, both ZPOL-RF-02), the
+   recursive character splitter at chunk size 300 leaving 18 chunks
+   for 18 documents either way, the embedding dimension (384) and
+   unit-length vector norms (min and max 1.000000), the persisted
+   cosine ChromaDB collection (`help_center_policies` in the
+   git-ignored `chroma_store/`, count 18), a metadata-filtered query
+   restricted to refund policies (ZPOL-RF-02 first, similarity
+   0.6725), and ends with
+   `PART D INDEX BUILD COMPLETE — all assertions passed.`
+   The embedding model is downloaded once from Hugging Face and then
+   runs offline.
+
+10. Part D Stage 2 — compare the four retrievers:
+
+    ```
+    PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python scripts/partD_retrieval.py
+    ```
+
+    Prints the BM25 settings (k1 = 1.5, b = 0.75, average document
+    length 21.22 tokens, vocabulary 201 tokens), the 16 x 384 query
+    vectors with unit-length norms, the 16-row table of the rank of
+    each golden question's expected document under dense, BM25,
+    hybrid (reciprocal rank fusion, k = 60) and hybrid +
+    cross-encoder retrieval, Hit Rate at 3 and MRR per retriever
+    (dense 0.8125 / 0.8104, BM25 0.7500 / 0.6224, hybrid 0.8750 /
+    0.7432, hybrid + cross-encoder 0.8750 / 0.8620), every
+    retriever's top 3 per question as failure-analysis evidence, and
+    ends with `PART D STAGE 2 COMPLETE — all assertions passed.`
+    It uses the persisted ChromaDB collection from step 9, rebuilding
+    it if it is missing or incomplete. The cross-encoder model is
+    likewise downloaded once and then runs offline.
+
+    Further commands are added here, in order, as the rest of Part D
+    and Part E are built.
 
 ## Free-path choices
 
@@ -238,19 +290,36 @@ root, fix their random seed to 42 (the data generator keeps its own seed,
 - **Modelling stack:** scikit-learn, SciPy and XGBoost; PyTorch (CPU) for the
   neural challenger. No paid service is used at any point.
 - **Support assistant language model (Part D):** deterministic stub.
-  `transformers` is not installed in this runtime and no model weights
-  were downloaded, so ticket triage (`app/triage.py`) uses the
-  keyword-rule stub the brief's dependency table allows, with the same
-  `classify_ticket(text, prompt)` signature a local open-source model
-  would have, deterministic decoding by construction, JSON parsing and
-  label validation, and invalid output counted as an error. The same
-  stub approach will be declared for answer generation and the judge
-  as those stages land.
-- **Embedding model, re-ranker and packaging (rest of Part D, Part E):**
-  the brief allows a local embedding model or a TF-IDF stand-in, a
-  cross-encoder or the stated fallback, and Docker or a documented
-  alternative. The choice actually used for each will be declared in
-  this section and in the Part D/E reports as those parts are built.
+  No local open-source language model is used for triage and no
+  language-model weights were downloaded for it, so ticket triage
+  (`app/triage.py`) uses the keyword-rule stub the brief's dependency
+  table allows, with the same `classify_ticket(text, prompt)`
+  signature a local open-source model would have, deterministic
+  decoding by construction, JSON parsing and label validation, and
+  invalid output counted as an error. (`transformers` is installed
+  only as a dependency of sentence-transformers, for the embedding
+  model and cross-encoder below.) The same stub approach will be
+  declared for answer generation and the judge as those stages land.
+- **Embedding model (Part D):** the free open-source
+  sentence-embedding model `sentence-transformers/all-MiniLM-L6-v2`
+  (384-dimensional), run locally on CPU through sentence-transformers
+  with normalised embeddings and the same model for documents and
+  queries, downloaded once from Hugging Face and offline after that.
+  The TF-IDF stand-in the brief allows is not used, so the dense
+  column is a true dense retriever.
+- **Vector store (Part D):** ChromaDB, open source, running in-process
+  with local persistence in the git-ignored `chroma_store/` folder;
+  the collection is created with cosine distance and rebuilt with one
+  command (`scripts/partD_build_index.py`). No hosted service.
+- **Cross-encoder re-ranker (Part D):** the free, publicly
+  downloadable `cross-encoder/ms-marco-MiniLM-L6-v2`, run locally; the
+  re-ranked row (d) is a real re-ranking of the hybrid top 10, not
+  identical to row (c).
+- **BM25 and text splitter (Part D):** short implementations in
+  `app/retrieval.py`, as the brief's dependency table allows.
+- **Packaging (Part E):** the brief allows Docker or a documented
+  alternative; the choice actually used will be declared in this
+  section and in the Part E report as that part is built.
 
 ## Running the API
 

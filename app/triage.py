@@ -1,9 +1,9 @@
 """Part D task 1 — prompt-engineered ticket triage (deterministic stub).
 
 Free-path choice (declared in README.md and
-reports/partD_support_assistant.md): no local language model is used.
-``transformers`` is not installed in this runtime and no model weights
-were downloaded, so, as the brief's dependency table allows, this module
+reports/partD_support_assistant.md): no local language model is used
+for triage and no language-model weights were downloaded for it, so,
+as the brief's dependency table allows, this module
 implements a deterministic stub with the same function signature a local
 model would have: keyword rules for triage, returning the JSON text the
 prompt asks for. Decoding is therefore deterministic by construction —
