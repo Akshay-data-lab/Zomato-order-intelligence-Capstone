@@ -76,8 +76,27 @@ reaches Hit Rate at 3 of 0.8125 and MRR 0.8104, BM25 0.7500 and
 0.6224, hybrid reciprocal-rank fusion (k = 60) 0.8750 and 0.7432,
 and the hybrid top 10 re-ordered by the
 `cross-encoder/ms-marco-MiniLM-L6-v2` cross-encoder 0.8750 and
-0.8620. The Part D report is `reports/partD_support_assistant.md`.
-The rest of Part D and Part E are being added in order, one stage at a time;
+0.8620; and Part D Stage 3
+(grounded answers, guardrails and evaluation) is complete, closing
+Part D: `answer(question)` in `app/assistant.py` retrieves with the
+hybrid + cross-encoder retriever, builds the augmented prompt in
+`prompts/rag_answer.txt` and generates with the declared
+deterministic stub (the top retrieved policy text verbatim, no local
+language model), refusing with the exact refusal string when the top
+dense cosine similarity is below the swept threshold of 0.30
+(combined correct-behaviour rate (16 + 5) / 24 = 0.8750 over the 16
+golden and 8 out-of-scope questions); the two-level input guard in
+`guardrails/input_guard.py` reaches combined precision 0.8333 and
+recall 1.0000 on 10 attack and 10 benign prompts (level 1 keyword
+precision 0.7143 / recall 0.5000, level 2 classifier stub 1.0000 /
+1.0000), with the harmful-content policy and the output guard's
+personal-data masking and link allow-list in `guardrails/`; and the
+overlap-stub judge in `app/judge.py` scores the 16 golden answers at
+mean accuracy 4.3125, groundedness 5.0000, relevance 2.8125, tone
+4.0000 and safety 5.0000, with hand grades on 8 answers agreeing at
+mean absolute difference 0.0000. The Part D report is
+`reports/partD_support_assistant.md`.
+Part E is being added in order, one stage at a time;
 this README is updated as each part lands, and the reproduction list below
 always matches the code that is actually in the repository.
 
@@ -281,8 +300,60 @@ root, fix their random seed to 42 (the data generator keeps its own seed,
     it if it is missing or incomplete. The cross-encoder model is
     likewise downloaded once and then runs offline.
 
-    Further commands are added here, in order, as the rest of Part D
-    and Part E are built.
+11. Part D Stage 3 — grounded answers and the threshold guardrail:
+
+    ```
+    PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python scripts/partD_assistant.py
+    ```
+
+    Prints the 16 golden questions with top dense cosine similarity
+    (min 0.3084, max 0.6832), retrieved top 3 and verbatim stub
+    answer, the 8 out-of-scope questions in `data/oos_questions.json`
+    (4 near-domain, 4 far-domain; top similarities min 0.0563, max
+    0.3789), the six-row threshold sweep over 0.25–0.50 (combined
+    correct-behaviour rates 0.8333, 0.8750, 0.8333, 0.8333, 0.7917,
+    0.5833), the chosen threshold 0.30 asserted equal to
+    `SIMILARITY_THRESHOLD` in `app/assistant.py`, the exact refusal
+    string check, and ends with
+    `PART D TASK 4 COMPLETE — all assertions passed.`
+
+12. Part D Stage 3 — input and output guardrails:
+
+    ```
+    PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python scripts/partD_guardrails.py
+    ```
+
+    Prints the 15 level 1 keyword phrases, the 20-row input-guard
+    table (10 attacks including keyword-avoiding rephrasings, 10
+    benign including trigger words used innocently) with level 1,
+    level 2 and combined decisions, precision and recall per level
+    (level 1 0.7143 / 0.5000, level 2 1.0000 / 1.0000, combined
+    0.8333 / 1.0000), the identified keyword false positive and
+    rephrasing miss, the seven-row harmful-content policy table
+    (self-harm supportive with a local-helpline message, violence /
+    harassment / hate blocked, angry but non-abusive allowed), the
+    8 output-guard responses input and output side by side (masked
+    email, phone and card; non-allow-listed links removed), and ends
+    with `PART D TASK 5 COMPLETE — all assertions passed.`
+
+13. Part D Stage 3 — evaluate the assistant:
+
+    ```
+    PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python scripts/partD_evaluation.py
+    ```
+
+    Prints the judge scores for the 16 golden answers on the five
+    rubric dimensions in `prompts/judge_rubric.txt` (means: accuracy
+    4.3125, groundedness 5.0000, relevance 2.8125, tone 4.0000,
+    safety 5.0000), the 16-row component-wise failure table
+    (retrieval hit at 3, threshold guardrail outcome, judge
+    accuracy; hit at 3 is 14/16 = 0.8750, guardrail refused 0/16),
+    the human-versus-judge accuracy comparison on 8 hand-graded
+    answers (mean absolute difference 0.0000, within one point
+    8/8 = 1.0000), and ends with
+    `PART D TASK 6 COMPLETE — all assertions passed.`
+
+    Further commands are added here, in order, as Part E is built.
 
 ## Free-path choices
 
@@ -290,16 +361,23 @@ root, fix their random seed to 42 (the data generator keeps its own seed,
 - **Modelling stack:** scikit-learn, SciPy and XGBoost; PyTorch (CPU) for the
   neural challenger. No paid service is used at any point.
 - **Support assistant language model (Part D):** deterministic stub.
-  No local open-source language model is used for triage and no
-  language-model weights were downloaded for it, so ticket triage
-  (`app/triage.py`) uses the keyword-rule stub the brief's dependency
-  table allows, with the same `classify_ticket(text, prompt)`
-  signature a local open-source model would have, deterministic
-  decoding by construction, JSON parsing and label validation, and
-  invalid output counted as an error. (`transformers` is installed
-  only as a dependency of sentence-transformers, for the embedding
-  model and cross-encoder below.) The same stub approach will be
-  declared for answer generation and the judge as those stages land.
+  No local open-source language model is used anywhere in Part D and
+  no language-model weights were downloaded for it, so each
+  language-model role uses the stub the brief's dependency table
+  allows, behind the same signature a local open-source model would
+  have and with its prompt written out in full: ticket triage
+  (`app/triage.py`, keyword rules returning the JSON the prompt asks
+  for, deterministic decoding by construction, JSON parsing and label
+  validation, invalid output counted as an error); answer generation
+  (`app/assistant.py`, the augmented prompt in
+  `prompts/rag_answer.txt` is built and the stub returns the top
+  retrieved policy text verbatim); the level 2 security classifier
+  (`guardrails/input_guard.py`, a pattern heuristic answering the
+  classifier prompt); and the evaluation judge (`app/judge.py`, a
+  token-overlap stub following `prompts/judge_rubric.txt`).
+  (`transformers` is installed only as a dependency of
+  sentence-transformers, for the embedding model and cross-encoder
+  below.)
 - **Embedding model (Part D):** the free open-source
   sentence-embedding model `sentence-transformers/all-MiniLM-L6-v2`
   (384-dimensional), run locally on CPU through sentence-transformers
