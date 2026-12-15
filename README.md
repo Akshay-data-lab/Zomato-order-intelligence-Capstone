@@ -96,7 +96,30 @@ mean accuracy 4.3125, groundedness 5.0000, relevance 2.8125, tone
 4.0000 and safety 5.0000, with hand grades on 8 answers agreeing at
 mean absolute difference 0.0000. The Part D report is
 `reports/partD_support_assistant.md`.
-Part E is being added in order, one stage at a time;
+Part E Stage 1 (the API service and packaging) is complete:
+`app/main.py` serves `GET /`, `GET /health`, `GET /info`,
+`POST /predict/eta`, `POST /predict/cancel-risk` and
+`POST /support/ask` from the saved pipelines loaded once at
+start-up, with Pydantic validation (`items` at least 1, `weather`
+required and restricted to `clear` / `rain` / `heavy_rain`) and the
+Part D input guard, threshold guard and output guard on
+`/support/ask`; `tests/api_checks.py` shows every endpoint returning
+200 for valid input, 422 for `items` equal to 0, a missing weather
+and an out-of-range weather, API predictions equal to the offline
+pipelines to a maximum difference of 0.000e+00 over five complete
+test rows (tolerance 1e-9, because both saved pipelines embed the
+same `build_features` first step used in training), and an injection
+attempt refused. Packaging is `requirements.txt` with pinned
+versions (PyTorch CPU from its extra index), `.gitignore`,
+`.dockerignore` and a `Dockerfile` (slim Python base, requirements
+installed before the code is copied, Uvicorn on port 8000, host
+0.0.0.0); Docker is not available in this runtime, so as the brief's
+dependency table allows the image build could not be executed, the
+same API was run locally with Uvicorn (`GET /health` returned
+`{"status":"ok"}`), and the Dockerfile is graded by reading it — see
+`docs/verification_log.md`. The Part E report is
+`reports/partE_serving_and_responsible_ai.md`.
+The rest of Part E is being added in order, one stage at a time;
 this README is updated as each part lands, and the reproduction list below
 always matches the code that is actually in the repository.
 
@@ -353,7 +376,29 @@ root, fix their random seed to 42 (the data generator keeps its own seed,
     8/8 = 1.0000), and ends with
     `PART D TASK 6 COMPLETE — all assertions passed.`
 
-    Further commands are added here, in order, as Part E is built.
+14. Part E Stage 1 — check the API service:
+
+    ```
+    PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python tests/api_checks.py
+    ```
+
+    Plain Python with `assert`, using FastAPI's test client inside
+    `with TestClient(app) as client:` so the start-up that loads the
+    models actually runs. Prints every endpoint returning 200 for
+    valid input (`GET /health` returns `{"status": "ok"}`; the first
+    complete test row gives `eta_minutes` 51.822843834094584 and
+    `cancel_probability` 0.0377811477779644, flag false at threshold
+    0.1; the valid support question is answered from `ZPOL-RF-02` at
+    top dense similarity 0.6724739074707031), 422 for `items` equal
+    to 0, a missing `weather` and `weather` set to `snow`, the five
+    complete test rows with API-versus-offline differences (maximum
+    0.000e+00 for both ETA and cancel probability, tolerance 1e-9),
+    the refused injection attempt, and ends with
+    `PART E API CHECKS COMPLETE — all assertions passed.`
+    The run output is pasted in `docs/verification_log.md`.
+
+    Further commands are added here, in order, as the rest of Part E
+    is built.
 
 ## Free-path choices
 
@@ -395,18 +440,43 @@ root, fix their random seed to 42 (the data generator keeps its own seed,
   identical to row (c).
 - **BM25 and text splitter (Part D):** short implementations in
   `app/retrieval.py`, as the brief's dependency table allows.
-- **Packaging (Part E):** the brief allows Docker or a documented
-  alternative; the choice actually used will be declared in this
-  section and in the Part E report as that part is built.
+- **Packaging (Part E):** documented alternative, as the brief's
+  dependency table allows. Docker cannot be installed or run in this
+  runtime, so the `Dockerfile` is written to spec and committed, the
+  same API is run locally with Uvicorn, and the verification log
+  states that the image build could not be executed; the Dockerfile
+  is then graded by reading it. The stack actually used is Python
+  3.12.3 with the exact pinned versions in `requirements.txt`
+  (including FastAPI 0.168.1, Uvicorn 0.56.0, Pydantic 2.14.4,
+  Starlette 1.10.0, and both `httpx` 0.29.0 and `httpx2` 2.18.1 for
+  FastAPI's TestClient), PyTorch CPU from its extra index.
 
 ## Running the API
 
-The API arrives with Part E in `app/main.py` and will be started with:
+The API is in `app/main.py` (Part E Stage 1). From the repository
+root, a new engineer runs it with:
 
 ```
-uvicorn app.main:app --host 0.0.0.0 --port 8000
+PYTHONPATH=. uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
-It exposes `GET /`, `GET /health`, `GET /info`, `POST /predict/eta`,
-`POST /predict/cancel-risk` and `POST /support/ask`, loading the saved
-pipelines from `models/` once at start-up.
+It exposes `GET /` (welcome message), `GET /health`
+(`{"status": "ok"}`), `GET /info` (model names, versions and feature
+lists), `POST /predict/eta` (`eta_minutes`, `model_version`),
+`POST /predict/cancel-risk` (`cancel_probability`, `flag`,
+`threshold`, `model_version`) and `POST /support/ask` (`answer`,
+`refused`, `sources`, guardrail decisions), loading the saved
+pipelines from `models/` once at start-up. Order request bodies
+carry `restaurant_id`, `order_ts`, `city`, `items`,
+`order_value_inr`, `distance_km`, `weather` (`clear` / `rain` /
+`heavy_rain`, required), `payment_mode` and `promo_used`; invalid
+bodies return 422. Check it without a server with
+`PYTHONPATH=. python tests/api_checks.py` (step 14 above). The same
+service is packaged in the `Dockerfile` (`docker build -t
+zomato-order-intelligence .` then `docker run --rm -p 8000:8000
+zomato-order-intelligence` where Docker is available; in this
+runtime Docker is unavailable and the build could not be executed,
+as declared in the free-path section above). Inside the container,
+`/support/ask` needs the Chroma store rebuilt by
+`scripts/partD_build_index.py` and the model downloads; without them
+it returns the refusal string with `refused: true`.

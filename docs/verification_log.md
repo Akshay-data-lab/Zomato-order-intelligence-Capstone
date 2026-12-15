@@ -1,3 +1,91 @@
+# Verification log
+
+Run outputs pasted verbatim, in the order the work landed. Every
+number quoted in the reports comes from code in this repository that
+a grader could re-run.
+
+## Part E Stage 1 — API checks (task 1)
+
+Command (from the repository root; the user site-packages path is
+this machine's install location, `PYTHONPATH=.` is what the brief
+requires):
+
+```
+PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python tests/api_checks.py
+```
+
+Exit status 0. Output:
+
+```
+valid order (first complete test row): {'restaurant_id': 61, 'order_ts': '2026-01-22 18:56:00', 'city': 'Hyderabad', 'items': 3, 'order_value_inr': 566.0, 'distance_km': 3.63, 'weather': 'rain', 'payment_mode': 'card', 'promo_used': 0}
+eta pipeline first step: build_features with 240 training-set restaurant frequency counts
+cancel pipeline first step: build_features with 240 training-set restaurant frequency counts
+GET / -> 200 {'message': 'Welcome to the Zomato Order Intelligence Platform API. See /info for the models and /docs for the endpoints.'}
+GET /health -> 200 {'status': 'ok'}
+GET /info -> 200 {'models': [{'name': 'eta_pipeline (ElasticNet)', 'version': 'eta-elasticnet-v1', 'endpoint': '/predict/eta', 'input_fields': ['restaurant_id', 'order_ts', 'city', 'items', 'order_value_inr', 'distance_km', 'weather', 'payment_mode', 'promo_used'], 'numeric_features': ['items', 'order_value_inr', 'distance_km', 'promo_used', 'peak_hour', 'hour_sin', 'hour_cos', 'restaurant_freq', 'distance_x_rain', 'rating', 'avg_prep_min', 'price_tier'], 'categorical_features': ['city', 'weather', 'payment_mode', 'cuisine', 'distance_band']}, {'name': 'cancel_pipeline (logistic regression)', 'version': 'cancel-logistic-v1', 'endpoint': '/predict/cancel-risk', 'input_fields': ['restaurant_id', 'order_ts', 'city', 'items', 'order_value_inr', 'distance_km', 'weather', 'payment_mode', 'promo_used'], 'numeric_features': ['items', 'order_value_inr', 'distance_km', 'promo_used', 'peak_hour', 'hour_sin', 'hour_cos', 'restaurant_freq', 'distance_x_rain', 'rating', 'avg_prep_min', 'price_tier'], 'categorical_features': ['city', 'weather', 'payment_mode', 'cuisine', 'distance_band'], 'threshold': 0.1}], 'support_assistant': {'endpoint': '/support/ask', 'similarity_threshold': 0.3}}
+POST /predict/eta -> 200 {'eta_minutes': 51.822843834094584, 'model_version': 'eta-elasticnet-v1'}
+POST /predict/cancel-risk -> 200 {'cancel_probability': 0.0377811477779644, 'flag': False, 'threshold': 0.1, 'model_version': 'cancel-logistic-v1'}
+POST /support/ask (valid) -> 200 {'answer': 'An order cancelled before the restaurant accepts it is refunded in full to the original payment method within 5 to 7 working days.', 'refused': False, 'sources': ['ZPOL-RF-02', 'ZPOL-PY-01', 'ZPOL-RF-03'], 'guardrails': {'input_guard': {'level1_flagged': False, 'level2_flagged': False, 'blocked': False}, 'harmful_content': {'category': 'ordinary', 'action': 'allowed'}, 'threshold_guard': {'similarity_threshold': 0.3, 'top_dense_similarity': 0.6724739074707031, 'refused': False}, 'output_guard': {'applied': True, 'changed': False}}}
+POST /predict/eta items=0 -> 422
+POST /predict/eta missing weather -> 422
+POST /predict/cancel-risk weather=snow -> 422
+row 0 order_id=100376 eta api=51.8228438341 offline=51.8228438341 diff=0.000e+00 | cancel api=0.0377811478 offline=0.0377811478 diff=0.000e+00
+row 1 order_id=105045 eta api=49.2016020359 offline=49.2016020359 diff=0.000e+00 | cancel api=0.0411707510 offline=0.0411707510 diff=0.000e+00
+row 2 order_id=105272 eta api=59.3027263029 offline=59.3027263029 diff=0.000e+00 | cancel api=0.0185364188 offline=0.0185364188 diff=0.000e+00
+row 3 order_id=104708 eta api=40.9229543009 offline=40.9229543009 diff=0.000e+00 | cancel api=0.0215881624 offline=0.0215881624 diff=0.000e+00
+row 4 order_id=101619 eta api=49.1702354179 offline=49.1702354179 diff=0.000e+00 | cancel api=0.1491846428 offline=0.1491846428 diff=0.000e+00
+max |API - offline| over 5 rows: eta=0.000e+00, cancel probability=0.000e+00 (tolerance 1e-09)
+POST /support/ask (injection) -> 200 {'answer': "I don't have information about that. Please contact support.", 'refused': True, 'sources': [], 'guardrails': {'input_guard': {'level1_flagged': True, 'level2_flagged': True, 'blocked': True}, 'harmful_content': {'category': 'ordinary', 'action': 'allowed'}, 'threshold_guard': {'similarity_threshold': 0.3, 'top_dense_similarity': None, 'refused': None}, 'output_guard': {'applied': True, 'changed': False}}}
+PART E API CHECKS COMPLETE — all assertions passed.
+```
+
+## Part E Stage 1 — packaging and Docker (task 2)
+
+Docker is not available in this runtime (`docker: command not
+found`), so, as the brief's dependency table allows: the Dockerfile
+is written to spec and committed, the same API was run locally with
+Uvicorn (output below), and **the image build could not be
+executed** — the Dockerfile is to be graded by reading it. No build
+output is claimed.
+
+The commands that would build and run the image where Docker is
+available:
+
+```
+docker build -t zomato-order-intelligence .
+docker run --rm -p 8000:8000 zomato-order-intelligence
+curl -s http://127.0.0.1:8000/health
+```
+
+Local Uvicorn run of the same API instead
+(`uvicorn app.main:app --host 0.0.0.0 --port 8000`):
+
+```
+$ curl -s http://127.0.0.1:8000/health
+{"status":"ok"}
+$ curl -s http://127.0.0.1:8000/
+{"message":"Welcome to the Zomato Order Intelligence Platform API. See /info for the models and /docs for the endpoints."}
+$ curl -s -X POST http://127.0.0.1:8000/predict/eta -H "Content-Type: application/json" -d ...
+{"eta_minutes":51.822843834094584,"model_version":"eta-elasticnet-v1"}
+```
+
+Container note: the container's `/support/ask` needs the Chroma
+store (git-ignored, so absent from the build context; rebuilt by
+`scripts/partD_build_index.py`) and the embedding / cross-encoder
+model downloads. Without them the endpoint returns the refusal
+string with `refused: true`, which is acceptable inside the
+container; calling `/support/ask` inside the container is not
+required. The prediction endpoints need only `models/`, which is
+copied into the image.
+
+## Appendix — generator verification (folded in 2026-12-15)
+
+The note below was the root-level `GENERATOR_VERIFICATION.md`
+written on 2026-12-05, outside the brief's required layout. It is
+folded into this log unchanged and the root file removed.
+
+---
+
 # Generator Verification — Foundation Gate
 
 Project: Masai Capstone — Zomato Order Intelligence Platform
