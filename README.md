@@ -119,6 +119,35 @@ same API was run locally with Uvicorn (`GET /health` returned
 `{"status":"ok"}`), and the Dockerfile is graded by reading it — see
 `docs/verification_log.md`. The Part E report is
 `reports/partE_serving_and_responsible_ai.md`.
+Part E Stage 2 (release gates, structured logging/metrics and
+drift) is complete: `mlops/pipeline_gates.py` runs a data-quality
+gate on `data/train.csv` (exactly 17 features, 0 missing values
+after the pipeline's imputation, binary `cancelled`, no constant
+feature, minority share 0.0654 against the configurable 0.05
+floor), a model gate (ETA test RMSE 6.1115 minutes, 58.56% below
+the 14.7496 baseline; cancel-risk PR-AUC 0.2443 against twice the
+positive rate 0.1313; no NaN probabilities) and an output gate
+(labels only 0/1, 433 of 2,392 flagged at threshold 0.10; ETA
+predictions all positive, min 23.5689 minutes) — all passing with
+exit status 0, while a deliberately failing run on a copy of the
+training data with `items` all constant exits 1 naming
+`FAIL data-quality: constant features: items`. Every prediction
+request now writes one structured JSON line to the git-ignored
+`logs/predictions.jsonl` (timestamp, model version, endpoint,
+prediction, confidence, latency; never the request body) and
+updates the counter / gauge / latency-distribution metrics in
+`mlops/monitoring.py`; 200 simulated requests through the test
+client give mean latency 18.051 ms, P50 17.267 ms, P95 19.957 ms
+and P99 30.080 ms, counter 200 predictions / 0 errors and a
+flagged-share gauge of 0.2500. `mlops/drift.py` reports KS and
+PSI (reference-quantile bins, bin counts `items` 6, `rider_load`
+5, `promo_used` 1, the rest 10; four-category weather PSI with
+missing as its own category) for train vs test — maximum PSI
+0.0031, nothing above 0.2 — and train vs a shifted test copy
+(`distance_km` + 4, `heavy_rain` relabelled to exactly 598 of
+2,392 rows), where `distance_km` PSI is 4.8945 and `weather` PSI
+0.2326, both significant drift. Run outputs are pasted in
+`docs/verification_log.md`.
 The rest of Part E is being added in order, one stage at a time;
 this README is updated as each part lands, and the reproduction list below
 always matches the code that is actually in the repository.
@@ -397,6 +426,56 @@ root, fix their random seed to 42 (the data generator keeps its own seed,
     `PART E API CHECKS COMPLETE — all assertions passed.`
     The run output is pasted in `docs/verification_log.md`.
 
+15. Part E Stage 2 — run the release gates:
+
+    ```
+    PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python -m mlops.pipeline_gates
+    ```
+
+    Prints the data-quality, model and output gates with named
+    reasons (17 features, 0 missing after imputation, minority
+    share 0.0654; ETA RMSE 6.1115 vs baseline 14.7496, PR-AUC
+    0.2443 vs 0.1313; labels only 0/1, ETA predictions all
+    positive) and ends with
+    `PART E TASK 3 RELEASE GATES: ALL GATES PASS`, exit status 0.
+    The deliberately failing run — a copy of the training data
+    with `items` all constant, written outside the repository —
+    exits 1 naming `FAIL data-quality: constant features: items`;
+    both runs are pasted in `docs/verification_log.md`.
+
+16. Part E Stage 2 — structured logging and metrics, 200 simulated
+    requests:
+
+    ```
+    PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python -m mlops.monitoring
+    ```
+
+    Sends the first 100 complete test rows to both prediction
+    endpoints through the test client (200 requests), prints the
+    latency table (mean 18.051 ms, P50 17.267 ms, P95 19.957 ms,
+    P99 30.080 ms in the pasted run; latencies vary by run), the
+    counter / gauge / latency-distribution snapshot (200
+    predictions, 0 errors, flagged share 0.2500), the first 20 of
+    the JSON log lines it wrote to the git-ignored
+    `logs/predictions.jsonl`, and ends with
+    `PART E TASK 4 MONITORING COMPLETE — all assertions passed.`
+
+17. Part E Stage 2 — drift detection:
+
+    ```
+    PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python -m mlops.drift
+    ```
+
+    Prints both drift tables (KS statistic and p-value, PSI, flag
+    and bin count for the six numeric inputs — `prep_time_min`
+    and `rider_load` marked "not a model feature" — plus the
+    four-category weather PSI): unshifted maximum PSI 0.0031,
+    none above 0.2; shifted copy (`distance_km` + 4, `heavy_rain`
+    relabelled to 598 of 2,392 rows, seed 42) `distance_km` PSI
+    4.8945 and `weather` PSI 0.2326, both significant drift; the
+    two-sentence retraining rule; and ends with
+    `PART E TASK 5 DRIFT COMPLETE — all assertions passed.`
+
     Further commands are added here, in order, as the rest of Part E
     is built.
 
@@ -471,7 +550,11 @@ carry `restaurant_id`, `order_ts`, `city`, `items`,
 `order_value_inr`, `distance_km`, `weather` (`clear` / `rain` /
 `heavy_rain`, required), `payment_mode` and `promo_used`; invalid
 bodies return 422. Check it without a server with
-`PYTHONPATH=. python tests/api_checks.py` (step 14 above). The same
+`PYTHONPATH=. python tests/api_checks.py` (step 14 above). Every
+prediction request writes one structured JSON line to the
+git-ignored `logs/predictions.jsonl` and updates the metrics in
+`mlops/monitoring.py` (step 16); the release gates and drift
+checks are steps 15 and 17. The same
 service is packaged in the `Dockerfile` (`docker build -t
 zomato-order-intelligence .` then `docker run --rm -p 8000:8000
 zomato-order-intelligence` where Docker is available; in this

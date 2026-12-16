@@ -18,13 +18,18 @@ exactly the same function used in training. The frequency counts live
 inside the saved pipeline and are never recomputed from request data.
 
 The models and the saved cancellation threshold are loaded once at
-start-up (the lifespan handler below), not per request. Run from the
+start-up (the lifespan handler below), not per request. Every
+prediction request writes one structured JSON line to
+``logs/predictions.jsonl`` and updates the counter / gauge /
+latency-distribution metrics in ``mlops/monitoring.py`` (Part E
+task 4); the raw request body is never logged. Run from the
 repository root with::
 
     uvicorn app.main:app --host 0.0.0.0 --port 8000
 """
 
 import json
+import time
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
@@ -37,6 +42,12 @@ from pydantic import BaseModel, Field
 
 from guardrails.input_guard import check_harmful_content, check_input
 from guardrails.output_guard import guard_output
+from mlops.monitoring import (
+    METRICS,
+    cancel_confidence,
+    eta_confidence,
+    log_prediction,
+)
 from src.features import CATEGORICAL_FEATURES, NUMERIC_FEATURES
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -194,23 +205,57 @@ def info(request: Request):
 
 @app.post("/predict/eta")
 def predict_eta(order: OrderRequest, request: Request):
-    eta = float(
-        request.app.state.eta_pipeline.predict(_order_frame(order))[0]
+    start = time.perf_counter()
+    try:
+        eta = float(
+            request.app.state.eta_pipeline.predict(_order_frame(order))[0]
+        )
+    except Exception:
+        METRICS.record_error()
+        raise
+    latency_ms = (time.perf_counter() - start) * 1000.0
+    # Structured logging (Part E task 4): one JSON line per
+    # prediction request — timestamp, model version, endpoint,
+    # prediction, confidence, latency. The raw request body,
+    # personal data and any key are never logged.
+    log_prediction(
+        endpoint="/predict/eta",
+        model_version=ETA_MODEL_VERSION,
+        prediction={"eta_minutes": eta},
+        confidence=eta_confidence(),
+        latency_ms=latency_ms,
     )
+    METRICS.record_prediction("/predict/eta", latency_ms)
     return {"eta_minutes": eta, "model_version": ETA_MODEL_VERSION}
 
 
 @app.post("/predict/cancel-risk")
 def predict_cancel_risk(order: OrderRequest, request: Request):
-    probability = float(
-        request.app.state.cancel_pipeline.predict_proba(
-            _order_frame(order)
-        )[0, 1]
-    )
+    start = time.perf_counter()
+    try:
+        probability = float(
+            request.app.state.cancel_pipeline.predict_proba(
+                _order_frame(order)
+            )[0, 1]
+        )
+    except Exception:
+        METRICS.record_error()
+        raise
     threshold = request.app.state.cancel_threshold
+    flag = bool(probability >= threshold)
+    latency_ms = (time.perf_counter() - start) * 1000.0
+    log_prediction(
+        endpoint="/predict/cancel-risk",
+        model_version=CANCEL_MODEL_VERSION,
+        prediction={"cancel_probability": probability, "flag": flag},
+        confidence=cancel_confidence(probability),
+        latency_ms=latency_ms,
+    )
+    METRICS.record_prediction(
+        "/predict/cancel-risk", latency_ms, flagged=flag)
     return {
         "cancel_probability": probability,
-        "flag": bool(probability >= threshold),
+        "flag": flag,
         "threshold": threshold,
         "model_version": CANCEL_MODEL_VERSION,
     }
