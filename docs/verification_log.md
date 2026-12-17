@@ -299,6 +299,121 @@ Retraining rule: if any model feature shows significant drift (PSI above 0.2), o
 PART E TASK 5 DRIFT COMPLETE — all assertions passed.
 ```
 
+## Part E Stage 3 — responsible AI (task 6)
+
+Fairness by city, segment metrics for both model cards, the
+human-oversight bands and the privacy inventory, from the
+repository root:
+
+```
+PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python -m mlops.responsible_ai
+```
+
+Exit status 0. Output:
+
+```
+seed: 42
+train: data/train.csv (9568 rows, 626 cancelled, positive rate 0.0654)
+test: data/test.csv (2392 rows, 157 cancelled, positive rate 0.0656)
+cancel threshold: 0.10 (models/cancel_threshold.json; cost_fn 120 INR, cost_fp 15 INR)
+ETA model: ElasticNet(alpha=0.01, l1_ratio=0.8, max_iter=5000)
+cancel model: LogisticRegression(max_iter=1000, random_state=42)
+numeric features (12): ['items', 'order_value_inr', 'distance_km', 'promo_used', 'peak_hour', 'hour_sin', 'hour_cos', 'restaurant_freq', 'distance_x_rain', 'rating', 'avg_prep_min', 'price_tier']
+categorical features (5): ['city', 'weather', 'payment_mode', 'cuisine', 'distance_band']
+
+cancel-risk overall on test at threshold 0.10: TP=81 FP=352 FN=76 TN=1883, precision 0.1871, recall 0.5159, F1 0.2746, PR-AUC 0.2443, ROC-AUC 0.7642, cost 6020.07 INR per 1,000 orders
+
+fairness by city at threshold 0.10 (test set, 2392 orders):
+| city | orders | positives | flagged | selection rate | true-positive rate | false-positive rate | precision |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Bengaluru | 518 | 33 | 88 | 0.1699 | 0.3636 | 0.1567 | 0.1364 |
+| Delhi | 450 | 25 | 72 | 0.1600 | 0.6000 | 0.1341 | 0.2083 |
+| Hyderabad | 426 | 29 | 63 | 0.1479 | 0.5517 | 0.1184 | 0.2540 |
+| Mumbai | 525 | 29 | 130 | 0.2476 | 0.6897 | 0.2218 | 0.1538 |
+| Pune | 473 | 41 | 80 | 0.1691 | 0.4390 | 0.1435 | 0.2250 |
+demographic parity difference: 0.0997 (highest selection rate Mumbai 0.2476 minus lowest Hyderabad 0.1479)
+equal-opportunity difference: 0.3260 (highest true-positive rate Mumbai 0.6897 minus lowest Bengaluru 0.3636)
+selection ratio: 0.5972 (lowest Hyderabad 0.1479 / highest Mumbai 0.2476); below 0.80 is flagged: FLAGGED
+positives per city range from 25 to 41, so one more or fewer caught cancellation moves a city's true-positive rate by 0.0244 to 0.0400
+
+ETA overall on test: RMSE 6.1115 minutes, MAE 4.6512 minutes, mean residual 0.0087 minutes, train-mean baseline RMSE 14.7496 minutes, 58.56% below baseline
+
+ETA by city:
+| segment | orders | RMSE (min) | MAE (min) | mean residual (min) |
+|---|---:|---:|---:|---:|
+| Bengaluru | 518 | 5.8710 | 4.6452 | 0.1009 |
+| Delhi | 450 | 5.9766 | 4.5623 | 0.1970 |
+| Hyderabad | 426 | 5.8810 | 4.2461 | 0.1038 |
+| Mumbai | 525 | 6.0943 | 4.6771 | 0.0663 |
+| Pune | 473 | 6.6918 | 5.0782 | -0.4212 |
+
+ETA by distance band:
+| segment | orders | RMSE (min) | MAE (min) | mean residual (min) |
+|---|---:|---:|---:|---:|
+| distance missing | 91 | 14.2528 | 10.3793 | 1.3959 |
+| long (> 5 km) | 686 | 6.1819 | 4.9074 | -0.0938 |
+| medium (2-5 km) | 1075 | 5.3710 | 4.2853 | -0.2120 |
+| short (<= 2 km) | 540 | 5.0239 | 4.0887 | 0.3442 |
+
+ETA by weather:
+| segment | orders | RMSE (min) | MAE (min) | mean residual (min) |
+|---|---:|---:|---:|---:|
+| clear | 1670 | 6.1925 | 4.6616 | -0.0138 |
+| heavy_rain | 184 | 5.7099 | 4.6131 | -0.1398 |
+| missing | 46 | 6.7644 | 5.0175 | 1.8604 |
+| rain | 492 | 5.9125 | 4.5957 | -0.0328 |
+
+cancel-risk by payment_mode at threshold 0.10:
+| segment | orders | positives | selection rate | true-positive rate | false-positive rate | precision | PR-AUC |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| card | 466 | 23 | 0.1052 | 0.2174 | 0.0993 | 0.1020 | 0.1163 |
+| cod | 482 | 63 | 0.5207 | 0.8095 | 0.4773 | 0.2032 | 0.3712 |
+| upi | 1227 | 62 | 0.0994 | 0.3710 | 0.0850 | 0.1885 | 0.2285 |
+| wallet | 217 | 9 | 0.0507 | 0.2222 | 0.0433 | 0.1818 | 0.1018 |
+
+cancel-risk by weather at threshold 0.10:
+| segment | orders | positives | selection rate | true-positive rate | false-positive rate | precision | PR-AUC |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| clear | 1670 | 102 | 0.1545 | 0.4608 | 0.1346 | 0.1822 | 0.2078 |
+| heavy_rain | 184 | 28 | 0.5489 | 0.7857 | 0.5064 | 0.2178 | 0.4094 |
+| missing | 46 | 2 | 0.1957 | 0.5000 | 0.1818 | 0.1111 | 0.5370 |
+| rain | 492 | 25 | 0.1321 | 0.4400 | 0.1156 | 0.1692 | 0.2137 |
+
+human oversight: cost_fn 120 INR, cost_fp 15 INR, break-even probability 15 / (120 + 15) = 0.1111; chosen threshold 0.10; call edge 0.30 where expected miss cost 0.30 x 120 = 36 INR is 2.4 times the false-alarm cost
+| cancel-risk band | action | orders in test | orders per 1,000 | cancellations per 1,000 | false alarms per 1,000 | cancellation share in band | cost per 1,000 orders (INR) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| p < 0.10 | no action | 1959 | 818.98 | 31.77 | 0.00 | 0.0388 | 3812.71 |
+| 0.10 <= p < 0.30 | proactive confirmation message | 390 | 163.04 | 25.92 | 137.12 | 0.1590 | 2056.86 |
+| p >= 0.30 | human support call | 43 | 17.98 | 7.94 | 10.03 | 0.4419 | 150.50 |
+band orders sum to 2392 of 2392; band costs sum to 6020.07 INR per 1,000 orders, the overall cost at threshold 0.10
+
+privacy inventory (every column/key the privacy table must classify):
+data/restaurants.csv: 5 columns/keys: ['restaurant_id', 'cuisine', 'rating', 'avg_prep_min', 'price_tier']
+data/customers.csv: 6 columns/keys: ['customer_id', 'city', 'monthly_orders', 'avg_order_value_inr', 'promo_share', 'late_night_share']
+data/orders.csv: 16 columns/keys: ['order_id', 'customer_id', 'restaurant_id', 'order_ts', 'city', 'items', 'order_value_inr', 'distance_km', 'prep_time_min', 'rider_load', 'weather', 'payment_mode', 'promo_used', 'delivery_time_min', 'cancelled', 'refund_issued']
+data/anomaly_truth.csv: 1 columns/keys: ['order_id']
+data/interactions.csv: 3 columns/keys: ['user_id', 'restaurant_id', 'rating']
+data/tickets.csv: 3 columns/keys: ['ticket_id', 'text', 'category']
+data/train.csv: 16 columns/keys: ['order_id', 'customer_id', 'restaurant_id', 'order_ts', 'city', 'items', 'order_value_inr', 'distance_km', 'prep_time_min', 'rider_load', 'weather', 'payment_mode', 'promo_used', 'delivery_time_min', 'cancelled', 'refund_issued']
+data/test.csv: 16 columns/keys: ['order_id', 'customer_id', 'restaurant_id', 'order_ts', 'city', 'items', 'order_value_inr', 'distance_km', 'prep_time_min', 'rider_load', 'weather', 'payment_mode', 'promo_used', 'delivery_time_min', 'cancelled', 'refund_issued']
+data/train_imputed.csv: 17 columns/keys: ['order_id', 'customer_id', 'restaurant_id', 'order_ts', 'city', 'items', 'order_value_inr', 'distance_km', 'prep_time_min', 'rider_load', 'weather', 'payment_mode', 'promo_used', 'delivery_time_min', 'cancelled', 'refund_issued', 'is_value_outlier']
+data/test_imputed.csv: 17 columns/keys: ['order_id', 'customer_id', 'restaurant_id', 'order_ts', 'city', 'items', 'order_value_inr', 'distance_km', 'prep_time_min', 'rider_load', 'weather', 'payment_mode', 'promo_used', 'delivery_time_min', 'cancelled', 'refund_issued', 'is_value_outlier']
+data/help_center.json: 2 columns/keys: ['doc_id', 'text']
+data/golden_set.json: 2 columns/keys: ['expected_doc_id', 'question']
+data/oos_questions.json: 2 columns/keys: ['domain', 'question']
+generated files: 6 CSV + 2 JSON, 38 columns/keys in total; derived files inventoried separately: ['train.csv', 'test.csv', 'train_imputed.csv', 'test_imputed.csv', 'oos_questions.json']
+
+PART E TASK 6 RESPONSIBLE AI COMPLETE — all assertions passed.
+```
+
+The privacy classification table covering every column/key in the
+inventory above, the fairness interpretation and mitigation, and
+the oversight policy are in
+`reports/partE_serving_and_responsible_ai.md` (task 6); the model
+cards are `docs/model_card_eta.md` and
+`docs/model_card_cancel_risk.md`, and the decision records and
+risk register are `docs/decisions.md`.
+
 ## Appendix — generator verification (folded in 2026-12-15)
 
 The note below was the root-level `GENERATOR_VERIFICATION.md`

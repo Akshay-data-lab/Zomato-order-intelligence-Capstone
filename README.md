@@ -148,9 +148,31 @@ missing as its own category) for train vs test — maximum PSI
 2,392 rows), where `distance_km` PSI is 4.8945 and `weather` PSI
 0.2326, both significant drift. Run outputs are pasted in
 `docs/verification_log.md`.
-The rest of Part E is being added in order, one stage at a time;
-this README is updated as each part lands, and the reproduction list below
-always matches the code that is actually in the repository.
+Part E Stage 3 (responsible AI and the final README pass) is
+complete, closing Part E and the project: `mlops/responsible_ai.py`
+reports fairness by city at the chosen threshold 0.10 — selection
+rates from 0.1479 (Hyderabad) to 0.2476 (Mumbai), demographic
+parity difference 0.0997, equal-opportunity difference 0.3260 and
+selection ratio 0.5972, below 0.80 and therefore flagged, on only
+25 to 41 positives per city — with an honest interpretation and a
+mitigation (remove `city` as a direct input at the next retrain
+and re-run the gates, cost sweep and fairness table before
+promoting); a privacy table classifying every column of every
+generated data file (six CSV files by column, two JSON files by
+key, 38 columns/keys, derived files noted explicitly) and the
+decision that prediction logs store no identifiers at all, rather
+than pseudonymised ones; model cards for both served models
+(`docs/model_card_eta.md`, `docs/model_card_cancel_risk.md`) with
+intended use, training data, overall and by-segment metrics,
+limitations and ethical considerations; decision records and a
+risk register in `docs/decisions.md`; and a human-oversight policy
+(no action below 0.10, 818.98 orders per 1,000; proactive
+confirmation message from 0.10 to below 0.30, 163.04 per 1,000;
+human support call at 0.30 and above, 17.98 per 1,000, where
+0.4419 of orders actually cancel), with band edges derived from
+the 120/15 INR cost logic. All five parts, A to E, are complete;
+the reproduction list below matches the code that is actually in
+the repository.
 
 ## Repository layout
 
@@ -165,7 +187,7 @@ models/       saved pipelines and the cancellation threshold (each under 25 MB)
 prompts/      prompt templates for the Part D support assistant
 app/          the FastAPI service (Part E)
 guardrails/   input and output guards for the support assistant
-mlops/        release gates, monitoring and drift checks
+mlops/        release gates, monitoring, drift and responsible-AI checks
 tests/        plain-Python API checks using assert
 docs/         verification log, model cards and decision records
 ```
@@ -476,8 +498,31 @@ root, fix their random seed to 42 (the data generator keeps its own seed,
     two-sentence retraining rule; and ends with
     `PART E TASK 5 DRIFT COMPLETE — all assertions passed.`
 
-    Further commands are added here, in order, as the rest of Part E
-    is built.
+18. Part E Stage 3 — responsible AI (fairness, segment metrics,
+    human oversight, privacy inventory):
+
+    ```
+    PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python -m mlops.responsible_ai
+    ```
+
+    Prints the fairness table by city at threshold 0.10 (orders,
+    positives, flagged, selection rate, true-positive rate,
+    false-positive rate and precision for the five cities),
+    demographic parity difference 0.0997, equal-opportunity
+    difference 0.3260 and selection ratio 0.5972 flagged below
+    0.80; ETA metrics overall and by city, distance band and
+    weather and cancel-risk metrics by payment mode and weather
+    for the model cards; the three human-oversight bands with
+    orders, cancellations, false alarms and cost per 1,000
+    orders (818.98 / 163.04 / 17.98 orders per 1,000, costs
+    summing to 6,020.07 INR per 1,000); the privacy inventory of
+    every column/key of the six generated CSV files, the two
+    generated JSON files and the derived files; and ends with
+    `PART E TASK 6 RESPONSIBLE AI COMPLETE — all assertions passed.`
+    The interpretation, privacy classification table, model cards
+    (`docs/model_card_eta.md`, `docs/model_card_cancel_risk.md`)
+    and decision records (`docs/decisions.md`) are in the Part E
+    report, task 6.
 
 ## Free-path choices
 
@@ -553,8 +598,10 @@ bodies return 422. Check it without a server with
 `PYTHONPATH=. python tests/api_checks.py` (step 14 above). Every
 prediction request writes one structured JSON line to the
 git-ignored `logs/predictions.jsonl` and updates the metrics in
-`mlops/monitoring.py` (step 16); the release gates and drift
-checks are steps 15 and 17. The same
+`mlops/monitoring.py` (step 16); the release gates, drift and
+responsible-AI checks are steps 15, 17 and 18, and the model cards
+and decision records are `docs/model_card_eta.md`,
+`docs/model_card_cancel_risk.md` and `docs/decisions.md`. The same
 service is packaged in the `Dockerfile` (`docker build -t
 zomato-order-intelligence .` then `docker run --rm -p 8000:8000
 zomato-order-intelligence` where Docker is available; in this
