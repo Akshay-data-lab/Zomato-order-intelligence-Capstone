@@ -3,7 +3,7 @@
 All numbers in sections 1–4 are printed by `scripts/partC_segments.py`
 and all numbers in section 5 by `scripts/partC_recommender.py` (both
 run from the repository root with
-`PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:.` in
+`PYTHONPATH=.` in
 front of the script path, seed 42 everywhere). Together they cover
 brief Part C tasks 1–5: segmentation, segment profiles with PCA,
 anomaly detection by three methods, the contamination sensitivity

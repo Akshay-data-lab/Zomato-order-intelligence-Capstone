@@ -3,7 +3,7 @@
 Covers brief Part D task 5 (3 marks). Run from the repository root
 as::
 
-    PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. \
+    PYTHONPATH=. \
         python scripts/partD_guardrails.py
 
 (i) guardrails/input_guard.py: a two-level prompt-injection check —

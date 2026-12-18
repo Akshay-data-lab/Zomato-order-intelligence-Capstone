@@ -2,7 +2,7 @@
 
 Run from the repository root as::
 
-    PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python scripts/partB_neural.py
+    PYTHONPATH=. python scripts/partB_neural.py
 
 Protocol (brief, Part B intro): no model selection, tuning, early
 stopping or threshold choice may use the test set.  The test set is

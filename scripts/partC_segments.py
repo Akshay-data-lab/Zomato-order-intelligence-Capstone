@@ -5,7 +5,7 @@ is deliberately not built here).
 
 Run from the repository root as::
 
-    PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. \
+    PYTHONPATH=. \
         python scripts/partC_segments.py
 
 Segmentation (tasks 1-2): the four behavioural columns of

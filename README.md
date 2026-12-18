@@ -238,7 +238,7 @@ root, fix their random seed to 42 (the data generator keeps its own seed,
 4. Part B Stage 2 — fit the cancellation-risk classification model:
 
    ```
-   PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python scripts/partB_cancel.py
+   PYTHONPATH=. python scripts/partB_cancel.py
    ```
 
    Prints the train/test class counts (626 of 9,568 cancelled in train,
@@ -262,7 +262,7 @@ root, fix their random seed to 42 (the data generator keeps its own seed,
 5. Part B Stage 3 — train the PyTorch neural challenger:
 
    ```
-   PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python scripts/partB_neural.py
+   PYTHONPATH=. python scripts/partB_neural.py
    ```
 
    Prints the preprocessed feature count (28) and the parameter
@@ -281,7 +281,7 @@ root, fix their random seed to 42 (the data generator keeps its own seed,
 6. Part C Stage 1 — segment customers and hunt anomalous orders:
 
    ```
-   PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python scripts/partC_segments.py
+   PYTHONPATH=. python scripts/partC_segments.py
    ```
 
    Prints the standardisation of the four behavioural customer
@@ -301,7 +301,7 @@ root, fix their random seed to 42 (the data generator keeps its own seed,
 7. Part C Stage 2 — build the item-based restaurant recommender:
 
    ```
-   PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python scripts/partC_recommender.py
+   PYTHONPATH=. python scripts/partC_recommender.py
    ```
 
    Prints the interactions panel (19,694 ratings, 2,996 users
@@ -321,7 +321,7 @@ root, fix their random seed to 42 (the data generator keeps its own seed,
 8. Part D Stage 1 — evaluate the ticket-triage prompts:
 
    ```
-   PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python scripts/partD_triage.py
+   PYTHONPATH=. python scripts/partD_triage.py
    ```
 
    Prints the ticket panel (600 tickets, 172 distinct texts), the
@@ -337,7 +337,7 @@ root, fix their random seed to 42 (the data generator keeps its own seed,
 9. Part D Stage 2 — build the retrieval index:
 
    ```
-   PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python scripts/partD_build_index.py
+   PYTHONPATH=. python scripts/partD_build_index.py
    ```
 
    Prints the 18 help-centre documents by category, the longest
@@ -357,7 +357,7 @@ root, fix their random seed to 42 (the data generator keeps its own seed,
 10. Part D Stage 2 — compare the four retrievers:
 
     ```
-    PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python scripts/partD_retrieval.py
+    PYTHONPATH=. python scripts/partD_retrieval.py
     ```
 
     Prints the BM25 settings (k1 = 1.5, b = 0.75, average document
@@ -377,7 +377,7 @@ root, fix their random seed to 42 (the data generator keeps its own seed,
 11. Part D Stage 3 — grounded answers and the threshold guardrail:
 
     ```
-    PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python scripts/partD_assistant.py
+    PYTHONPATH=. python scripts/partD_assistant.py
     ```
 
     Prints the 16 golden questions with top dense cosine similarity
@@ -394,7 +394,7 @@ root, fix their random seed to 42 (the data generator keeps its own seed,
 12. Part D Stage 3 — input and output guardrails:
 
     ```
-    PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python scripts/partD_guardrails.py
+    PYTHONPATH=. python scripts/partD_guardrails.py
     ```
 
     Prints the 15 level 1 keyword phrases, the 20-row input-guard
@@ -413,7 +413,7 @@ root, fix their random seed to 42 (the data generator keeps its own seed,
 13. Part D Stage 3 — evaluate the assistant:
 
     ```
-    PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python scripts/partD_evaluation.py
+    PYTHONPATH=. python scripts/partD_evaluation.py
     ```
 
     Prints the judge scores for the 16 golden answers on the five
@@ -430,7 +430,7 @@ root, fix their random seed to 42 (the data generator keeps its own seed,
 14. Part E Stage 1 — check the API service:
 
     ```
-    PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python tests/api_checks.py
+    PYTHONPATH=. python tests/api_checks.py
     ```
 
     Plain Python with `assert`, using FastAPI's test client inside
@@ -451,7 +451,7 @@ root, fix their random seed to 42 (the data generator keeps its own seed,
 15. Part E Stage 2 — run the release gates:
 
     ```
-    PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python -m mlops.pipeline_gates
+    PYTHONPATH=. python -m mlops.pipeline_gates
     ```
 
     Prints the data-quality, model and output gates with named
@@ -469,7 +469,7 @@ root, fix their random seed to 42 (the data generator keeps its own seed,
     requests:
 
     ```
-    PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python -m mlops.monitoring
+    PYTHONPATH=. python -m mlops.monitoring
     ```
 
     Sends the first 100 complete test rows to both prediction
@@ -485,7 +485,7 @@ root, fix their random seed to 42 (the data generator keeps its own seed,
 17. Part E Stage 2 — drift detection:
 
     ```
-    PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python -m mlops.drift
+    PYTHONPATH=. python -m mlops.drift
     ```
 
     Prints both drift tables (KS statistic and p-value, PSI, flag
@@ -502,7 +502,7 @@ root, fix their random seed to 42 (the data generator keeps its own seed,
     human oversight, privacy inventory):
 
     ```
-    PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python -m mlops.responsible_ai
+    PYTHONPATH=. python -m mlops.responsible_ai
     ```
 
     Prints the fairness table by city at threshold 0.10 (orders,

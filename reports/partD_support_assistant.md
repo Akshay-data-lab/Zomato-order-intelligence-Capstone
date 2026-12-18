@@ -6,7 +6,7 @@ numbers in section 3 by `scripts/partD_retrieval.py`, all numbers in
 section 4 by `scripts/partD_assistant.py`, all numbers in section 5
 by `scripts/partD_guardrails.py` and all numbers in section 6 by
 `scripts/partD_evaluation.py` (each run from the repository root with
-`PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:.` in front
+`PYTHONPATH=.` in front
 of the script path, seed 42). Section 1 covers brief Part D task 1,
 prompt-engineered ticket triage, sections 2–3 cover tasks 2–3, the
 retrieval index and the retriever comparison, and sections 4–6 cover

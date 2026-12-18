@@ -3,7 +3,7 @@
 Covers brief Part D task 4 (2.5 marks). Run from the repository root
 as::
 
-    PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. \
+    PYTHONPATH=. \
         python scripts/partD_assistant.py
 
 Method, exactly as the brief states it: prompts/rag_answer.txt is an

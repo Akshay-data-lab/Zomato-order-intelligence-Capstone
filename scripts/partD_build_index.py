@@ -3,7 +3,7 @@
 Covers brief Part D task 2 (3 marks). Run from the repository root
 as::
 
-    PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. \\
+    PYTHONPATH=. \\
         python scripts/partD_build_index.py
 
 Method, exactly as the brief states it: the corpus is the 18

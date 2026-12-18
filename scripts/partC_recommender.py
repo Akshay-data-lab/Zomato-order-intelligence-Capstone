@@ -5,7 +5,7 @@ completing Part C. Tasks 1-4 are in ``scripts/partC_segments.py``.
 
 Run from the repository root as::
 
-    PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. \
+    PYTHONPATH=. \
         python scripts/partC_recommender.py
 
 Method, exactly as the brief states it: on ``data/interactions.csv``

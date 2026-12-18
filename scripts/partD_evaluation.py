@@ -3,7 +3,7 @@
 Covers brief Part D task 6 (2.5 marks), closing Part D. Run from the
 repository root as::
 
-    PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. \
+    PYTHONPATH=. \
         python scripts/partD_evaluation.py
 
 Method, exactly as the brief states it: prompts/judge_rubric.txt

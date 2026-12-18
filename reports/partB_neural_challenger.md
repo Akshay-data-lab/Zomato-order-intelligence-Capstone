@@ -2,7 +2,7 @@
 
 All numbers in this report are printed by `scripts/partB_neural.py`
 (run from the repository root with
-`PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python scripts/partB_neural.py`,
+`PYTHONPATH=. python scripts/partB_neural.py`,
 seed 42 everywhere). Environment: python 3.12.3,
 pandas 2.1.4, numpy 1.26.4, scipy 1.11.4,
 scikit-learn 1.9.1, torch 2.15.0+cpu.

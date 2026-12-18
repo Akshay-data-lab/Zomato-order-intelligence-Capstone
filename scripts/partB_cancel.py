@@ -2,7 +2,7 @@
 
 Run from the repository root as::
 
-    PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. python scripts/partB_cancel.py
+    PYTHONPATH=. python scripts/partB_cancel.py
 
 Protocol (brief, Part B intro): no model selection, tuning, early
 stopping, feature selection or threshold choice may use the test set.

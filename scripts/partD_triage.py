@@ -3,7 +3,7 @@
 Covers brief Part D task 1 (4 marks) only; tasks 2-6 land in later
 stages. Run from the repository root as::
 
-    PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. \\
+    PYTHONPATH=. \\
         python scripts/partD_triage.py
 
 Method, exactly as the brief states it: two prompt templates

@@ -3,7 +3,7 @@
 Covers brief Part D task 3 (5 marks), completing Part D Stage 2
 (tasks 2-3). Run from the repository root as::
 
-    PYTHONPATH=/home/hatch/.local/lib/python3.12/site-packages:. \\
+    PYTHONPATH=. \\
         python scripts/partD_retrieval.py
 
 Method, exactly as the brief states it: four retrievers are compared
